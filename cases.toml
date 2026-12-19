@@ -1,0 +1,13 @@
+# Study configuration. All campus ratings and control settings are study assumptions.
+
+[data]
+name = "Dataset of Generative AI Workload Power Profiles"
+publisher = "National Laboratory of the Rockies (NLR), Kestrel HPC"
+catalog = "https://data.nlr.gov/submissions/312"
+doi = "10.7799/3025227"
+version = 2                     # "Updated README file", 2026-04-10
+url = "https://data.nlr.gov/system/files/312/1775845072-dataset.zip"
+sha256 = "dcad6de800fb565d850b163902e2eddae48aabd1ed1c7336f9a1cdaf3012f137"
+bytes = 1070866623
+paper = "Vercellino et al., Measurement of Generative AI Workload Power Profiles for Whole-Facility Data Center Infrastructure Planning, Advances in Applied Energy (2026), doi:10.1016/j.adapen.2026.100320; arXiv:2604.07345"
+root = "data/raw/nlr_312_v2/extracted"
