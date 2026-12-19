@@ -1,0 +1,23 @@
+# Python / uv
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# Raw Kestrel downloads are large; fetch with the documented script instead
+data/raw/*
+!data/raw/.gitkeep
+
+# Intermediate study outputs (regenerable via src/run_study.py)
+results/*
+!results/.gitkeep
+
+# OpenDSS side outputs
+*.DSV
+*_EXP_*.csv
+model/**/*.csv
+
+# Local tooling
+.claude/settings.local.json
+.DS_Store

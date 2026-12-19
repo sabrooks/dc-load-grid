@@ -1,0 +1,30 @@
+# Grid impact of synchronized AI workloads
+
+Quasi-static study of how a 100 MW IT campus with synchronized GPU workloads affects a
+115 kV point of interconnection (POI), and whether job staggering, UPS input smoothing or
+a BESS meets an import ramp target. Project brief: [docs/brief.md](docs/brief.md).
+
+The published result will be [report.md](report.md), with static figures in `figures/`.
+
+## Setup (macOS, Apple Silicon or Intel)
+
+```sh
+uv sync            # creates .venv from uv.lock
+uv run pytest      # engine smoke test
+```
+
+OpenDSS runs through [DSS-Python](https://github.com/dss-extensions/DSS-Python), which ships
+the DSS C-API engine as a native wheel. No Windows, COM or Wine needed. Record the engine
+string (`DSS.Version`) with each result set.
+
+## Layout
+
+| Path | Purpose |
+|---|---|
+| `cases.toml` | Source ratings, trace IDs, seeds, controller settings, thresholds |
+| `model/campus.dss` | Source, transformer, loads, BESS connection, voltage bases |
+| `src/run_study.py` | Prepare traces, run cases, write Parquet to `results/` |
+| `src/build_report.py` | Render figures and fill `report.template.md` → `report.md` |
+| `data/raw/` | Kestrel downloads (git-ignored) |
+| `results/` | Parquet outputs (git-ignored, regenerable) |
+| `figures/` | Committed PNGs referenced by the report |
