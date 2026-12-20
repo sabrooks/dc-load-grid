@@ -1,0 +1,45 @@
+! Campus interconnection model: 100 MW IT campus on a 115 kV POI.
+! All ratings are study assumptions (see cases.toml). Python overrides the values marked [run].
+!
+!   Thevenin source ──(Zth)── POI 115 kV ──[T1 150 MVA]── CAMPUS 34.5 kV ─┬─ Load.ups  (IT via UPS input)
+!   (inside Vsource)          ^ import measured at T1 terminal 1     ├─ Load.aux  (facility overhead)
+!                               (positive into campus)                └─ Generator.bess
+!
+! Sign convention: OpenDSS reports terminal power positive INTO an element, so
+! T1 terminal-1 power is utility import. BESS kW > 0 is discharge, which reduces import.
+
+Clear
+Set DefaultBaseFrequency=60
+
+! ---- Utility: 1.0 pu open-circuit Thevenin source. Its internal impedance terminates at POI.
+! Zth = kV^2 / MVAsc3; at 1,000 MVA: |Z| = 13.225 ohm, R = 1.316 ohm, X = 13.159 ohm (X/R = 10).
+! Study is balanced, so zero sequence is set equal to positive sequence and does not affect results.
+New Circuit.campus  basekv=115  pu=1.0  angle=0  phases=3  bus1=poi
+~ MVAsc3=1000  MVAsc1=1000  x1r1=10  x0r0=10          ! [run] MVAsc3/MVAsc1 per fault level
+
+! ---- Main transformer: 150 MVA, 115/34.5 kV, |Z| = 10 %, R = 0.5 % (total), fixed tap.
+! X = sqrt(10^2 - 0.5^2) = 9.98749 %. No-load losses and magnetizing current neglected.
+! Wye-wye avoids a 30 deg shift in the reported angles; it makes no difference to a balanced positive-sequence study.
+New Transformer.T1  phases=3  windings=2  buses=[poi campus]  conns=[wye wye]
+~ kVs=[115 34.5]  kVAs=[150000 150000]  XHL=9.98749  %LoadLoss=0.5
+~ %NoLoadLoss=0  %imag=0  taps=[1.0 1.0]
+
+! ---- UPS input: IT demand drawn through the UPS. Constant P and Q (model=1) at 0.99 lagging.
+! Outside [Vminpu, Vmaxpu] OpenDSS silently switches a model-1 load to constant impedance,
+! so Python must flag any step with campus voltage outside this band.
+New Load.ups  phases=3  bus1=campus  conn=wye  kV=34.5  model=1
+~ kW=100000  PF=0.99  Vminpu=0.90  Vmaxpu=1.10           ! [run] kW each step
+
+! ---- Facility overhead: cooling, auxiliaries and assumed conversion losses. Fixed over short windows.
+New Load.aux  phases=3  bus1=campus  conn=wye  kV=34.5  model=1
+~ kW=20000  PF=0.98  Vminpu=0.90  Vmaxpu=1.10
+
+! ---- BESS: unity-PF constant-P injection on the 34.5 kV bus. kW > 0 discharges, kW < 0 charges.
+! SOC, round-trip efficiency, converter and energy limits are handled by the Python controller.
+! The engine does not integrate energy in snapshot mode.
+New Generator.bess  phases=3  bus1=campus  conn=wye  kV=34.5  model=1
+~ kW=0  PF=1  Vminpu=0.90  Vmaxpu=1.10                   ! [run] kW each step
+
+Set VoltageBases=[115 34.5]
+CalcVoltageBases
+Set Mode=Snapshot  ControlMode=Off  MaxIterations=50  Tolerance=1e-9
