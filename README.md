@@ -6,11 +6,18 @@ a BESS meets an import ramp target. Project brief: [docs/brief.md](docs/brief.md
 
 The published result will be [report.md](report.md), with static figures in `figures/`.
 
+Progress:
+- [Load data inventory](docs/data.md) and [what the traces show](docs/load_data.md)
+- [Milestone 1: aligned vs staggered training at 1,000 MVA](docs/milestone1.md)
+
 ## Setup (macOS, Apple Silicon or Intel)
 
 ```sh
 uv sync            # creates .venv from uv.lock
-uv run pytest      # engine smoke test
+uv run pytest      # model and voltage-check tests
+scripts/fetch_data.sh                 # NLR dataset (~1 GB, git-ignored)
+uv run python src/run_study.py        # milestone 1 cases -> results/
+uv run python src/build_milestone1.py # figures + docs/milestone1.md
 ```
 
 OpenDSS runs through [DSS-Python](https://github.com/dss-extensions/DSS-Python), which ships
