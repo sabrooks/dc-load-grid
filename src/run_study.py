@@ -1,11 +1,13 @@
 """Run campus load cases through the OpenDSS model and write Parquet results.
 
-Milestone 1: one Llama 2 LoRA training job at 1,000 MVA, aligned vs staggered halls.
-    uv run python src/run_study.py
+    uv run python src/run_study.py milestone1   # one LoRA job at 1,000 MVA, aligned vs staggered
+    uv run python src/run_study.py milestone2   # unmitigated Monte Carlo matrix
 """
 
 import json
 import platform
+import sys
+import time
 
 import dss
 import numpy as np
@@ -14,13 +16,15 @@ from dss import DSS
 
 import traces as T
 from campus import Campus, thevenin_ohms
-from campus_load import CampusLoad, config, milestone1_cases
+from campus_load import CampusLoad, config, milestone1_cases, monte_carlo_campus
+from spectra import psd_mw2_per_hz
 
 RESULTS = T.REPO / "results"
 
 
-def run_case(load: CampusLoad, fault_mva: float, aux_mw: float, vmin: float, vmax: float) -> pl.DataFrame:
-    c = Campus(fault_mva=fault_mva, vmin_pu=vmin, vmax_pu=vmax)
+def run_case(load: CampusLoad, fault_mva: float, aux_mw: float, vmin: float, vmax: float,
+             campus: Campus | None = None) -> pl.DataFrame:
+    c = campus or Campus(fault_mva=fault_mva, vmin_pu=vmin, vmax_pu=vmax)
     it = load.it_mw
     rows = []
     for k in range(len(it)):
@@ -88,6 +92,7 @@ def metrics(df: pl.DataFrame, load: CampusLoad, window_s: float, target: float) 
         "v_poi_min_pu": float(v.min()),
         "v_poi_max_pu": float(v.max()),
         "v_campus_min_pu": float(df["v_campus_pu"].min()),
+        "v_campus_max_pu": float(df["v_campus_pu"].max()),
         "ramp_max_rise_mw_s": float(ramp.max()),
         "ramp_max_drop_mw_s": float(ramp.min()),
         "ramp_p99_abs_mw_s": float(np.percentile(np.abs(ramp), 99)),
@@ -155,5 +160,44 @@ def run_milestone1() -> None:
         print(pl.DataFrame(summary).transpose(include_header=True, column_names="case"))
 
 
+def run_milestone2() -> None:
+    cfg = config()
+    net, met, m2 = cfg["network"], cfg["metrics"], cfg["milestone2"]
+    RESULTS.mkdir(exist_ok=True)
+    keys = [(w, s / 100, m, k) for w in m2["workloads"] for s in m2["sync_pct"]
+            for m in m2["jobs_per_hall"] for k in range(m2["realizations"])]
+    t0 = time.perf_counter()
+    loads = {key: monte_carlo_campus(*key) for key in keys}
+    print(f"built {len(loads)} campus loads in {time.perf_counter() - t0:.1f} s")
+
+    rows, caps, psd = [], {}, {}
+    for fault in net["fault_mva"]:
+        t0 = time.perf_counter()
+        c = Campus(fault_mva=fault, vmin_pu=net["vmin_pu"], vmax_pu=net["vmax_pu"])
+        caps[fault] = c.size_capacitor(net["cap_ref_it_mw"], net["aux_mw"], net["cap_v_poi_target_pu"])
+        for (w, s, m, k), load in loads.items():
+            df = run_case(load, fault, net["aux_mw"], net["vmin_pu"], net["vmax_pu"], campus=c)
+            r = metrics(df, load, met["window_s"], met["ramp_target_mw_s"])
+            r |= {"workload": w, "sync_pct": round(s * 100), "jobs_per_hall": m, "seed": k, "cap_mvar": caps[fault]}
+            rows.append(r)
+            if fault == 1000:
+                f, p_it = psd_mw2_per_hz(load.it_mw, load.dt_s, m2["welch_segment_s"], m2["spectrum_max_hz"])
+                _, p_imp = psd_mw2_per_hz(df["p_import_mw"].to_numpy(), load.dt_s, m2["welch_segment_s"],
+                                          m2["spectrum_max_hz"])
+                acc = psd.setdefault((w, round(s * 100), m), [f, 0.0, 0.0, 0])
+                acc[1] += p_it
+                acc[2] += p_imp
+                acc[3] += 1
+        print(f"{fault:5d} MVA: cap {caps[fault]:5.1f} MVAr, {len(loads)} runs in {time.perf_counter() - t0:.1f} s")
+
+    pl.DataFrame(rows).write_parquet(RESULTS / "milestone2_runs.parquet")
+    pl.concat([pl.DataFrame({"workload": w, "sync_pct": s, "jobs_per_hall": m, "f_hz": f,
+                             "psd_it_mw2_hz": pi / n, "psd_import_mw2_hz": pp / n, "runs": n})
+               for (w, s, m), (f, pi, pp, n) in psd.items()]).write_parquet(RESULTS / "milestone2_psd.parquet")
+    meta = {"engine": engine_info(), "cap_mvar": caps,
+            "config": {k: cfg[k] for k in ("network", "scaling", "metrics", "milestone2")}}
+    (RESULTS / "milestone2_meta.json").write_text(json.dumps(meta, indent=2))
+
+
 if __name__ == "__main__":
-    run_milestone1()
+    {"milestone1": run_milestone1, "milestone2": run_milestone2}[sys.argv[1] if len(sys.argv) > 1 else "milestone1"]()

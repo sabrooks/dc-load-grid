@@ -72,3 +72,12 @@ def test_loaded_step_deviation_is_quadrature_term():
     quad = x**2 * p0 * dp / 115.0**4
     assert abs(measured) > abs(est)
     assert (est - measured) == pytest.approx(quad, rel=0.25)
+
+
+@pytest.mark.parametrize("fault_mva", [300, 1000, 5000])
+def test_capacitor_sizing_puts_poi_at_target(fault_mva):
+    c = Campus(fault_mva)
+    q = c.size_capacitor(it_mw=85, aux_mw=20)
+    assert q > 0
+    c.set_power(85, 20)
+    assert c.solve().v_poi_pu == pytest.approx(1.0, abs=1e-4)

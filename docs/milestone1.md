@@ -90,7 +90,7 @@ with a = RP + XQ and b = XP − RQ, has slope 1.0000 and median error
 0.004 % on the larger steps.
 
 **Exact closed-form check.** The two-bus quadratic, evaluated at every step from OpenDSS's own P and Q,
-reproduces OpenDSS's POI voltage to 9e-16 pu. This confirms source impedance,
+reproduces OpenDSS's POI voltage to 7e-16 pu. This confirms source impedance,
 voltage base and sign convention. It does not test convergence, which is checked separately.
 
 **Power balance.** Import = UPS input + auxiliaries + transformer losses − BESS, to within 2e-7 MW at

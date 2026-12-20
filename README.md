@@ -9,6 +9,7 @@ The published result will be [report.md](report.md), with static figures in `fig
 Progress:
 - [Load data inventory](docs/data.md) and [what the traces show](docs/load_data.md)
 - [Milestone 1: aligned vs staggered training at 1,000 MVA](docs/milestone1.md)
+- [Milestone 2: unmitigated Monte Carlo baseline (Figures 2–4)](docs/milestone2.md)
 
 ## Setup (macOS, Apple Silicon or Intel)
 
@@ -16,8 +17,8 @@ Progress:
 uv sync            # creates .venv from uv.lock
 uv run pytest      # model and voltage-check tests
 scripts/fetch_data.sh                 # NLR dataset (~1 GB, git-ignored)
-uv run python src/run_study.py        # milestone 1 cases -> results/
-uv run python src/build_milestone1.py # figures + docs/milestone1.md
+uv run python src/run_study.py milestone1 && uv run python src/build_milestone1.py
+uv run python src/run_study.py milestone2 && uv run python src/build_milestone2.py   # ~4 min
 ```
 
 OpenDSS runs through [DSS-Python](https://github.com/dss-extensions/DSS-Python), which ships

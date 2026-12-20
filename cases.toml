@@ -19,6 +19,10 @@ v_poi_kv = 115.0
 vmin_pu = 0.90                  # constant-PQ band for UPS, aux and BESS models
 vmax_pu = 1.10
 aux_mw = 20.0                   # facility overhead, 0.98 PF lag (in model/campus.dss)
+# Fixed 34.5 kV capacitor sized per fault level so the POI is 1.00 pu at the reference mean load.
+# Measured mean IT is 84-89 % of reference (docs/load_data.md); 85 MW IT + 20 MW aux = 105 MW.
+cap_ref_it_mw = 85.0
+cap_v_poi_target_pu = 1.0
 
 [scaling]
 p_ref_kw_per_node = 3.0         # median per-job peak, 41 training jobs (docs/load_data.md)
@@ -36,3 +40,16 @@ fault_mva = 1000
 seed = 1                        # staggered start offsets
 # aligned: every hall runs the job from t = 0 (100 % synchronized)
 # staggered: each hall runs the same job circularly shifted by a random offset (0 % synchronized, 1 job per hall)
+
+[milestone2]
+workloads = ["training", "inference"]   # training: all 41 LoRA + SD jobs; inference: online request-rate runs
+sync_pct = [0, 25, 50, 75, 100]
+jobs_per_hall = [1, 4, 16]              # independent jobs sharing each hall's unsynchronized capacity
+realizations = 100                      # Monte Carlo draws per (workload, sync, m); same draws at every fault level
+window_s = 170.0                        # equal-duration contiguous window; fits inside every ~180 s inference run
+dt_s = 0.2                              # common 5 Hz grid; inference low-pass filtered then decimated from 10 Hz
+lowpass_hz = 2.0                        # anti-alias filter for 10 Hz -> 5 Hz (4th-order Butterworth, zero phase)
+time_stretch = 0.02                     # each independent job is time-stretched by U(-2 %, +2 %)
+welch_segment_s = 60.0                  # Welch segment length -> 1/60 Hz resolution, 50 % overlap
+spectrum_max_hz = 2.0
+convergence_realizations = 500          # demand-only convergence check (no power flow)

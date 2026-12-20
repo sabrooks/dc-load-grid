@@ -5,6 +5,7 @@ from math import sqrt
 from pathlib import Path
 
 from dss import DSS
+from scipy.optimize import brentq
 
 MODEL = Path(__file__).resolve().parents[1] / "model" / "campus.dss"
 V_POI_KV = 115.0
@@ -36,10 +37,35 @@ class Campus:
         DSS.AllowChangeDir = False
         DSS.Text.Command = f'Redirect "{MODEL}"'
         self._c = DSS.ActiveCircuit
+        self.cap_mvar = 0.0
         self.set_fault_level(fault_mva)
+        self._set_band(vmin_pu, vmax_pu)
+
+    def _set_band(self, vmin: float, vmax: float) -> None:
         for name in ("ups", "aux", "bess"):
             kind = "Generator" if name == "bess" else "Load"
-            DSS.Text.Command = f"Edit {kind}.{name} Vminpu={vmin_pu} Vmaxpu={vmax_pu}"
+            DSS.Text.Command = f"Edit {kind}.{name} Vminpu={vmin} Vmaxpu={vmax}"
+
+    def set_capacitor(self, mvar: float) -> None:
+        # OpenDSS rejects kvar=0, so a negligible value stands in for "off".
+        DSS.Text.Command = f"Edit Capacitor.cbank kvar={max(mvar * 1e3, 1e-3)}"
+        self.cap_mvar = mvar
+
+    def size_capacitor(self, it_mw: float, aux_mw: float, v_poi_target: float = 1.0) -> float:
+        """Fixed capacitor (MVAr at rated voltage) that puts the POI at v_poi_target for this load.
+        Sizing treats the loads as constant P,Q throughout, so the band is widened while searching."""
+        def err(q):
+            self.set_capacitor(q)
+            self.set_power(it_mw, aux_mw)
+            return self.solve().v_poi_pu - v_poi_target
+
+        self._set_band(0.5, 1.5)
+        try:
+            q = 0.0 if err(0.0) >= 0 else brentq(err, 0.0, 200.0, xtol=1e-4)
+        finally:
+            self._set_band(self.vmin_pu, self.vmax_pu)
+        self.set_capacitor(q)
+        return q
 
     def set_fault_level(self, mva: float) -> None:
         DSS.Text.Command = f"Edit Vsource.source MVAsc3={mva} MVAsc1={mva}"

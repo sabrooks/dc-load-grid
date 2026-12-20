@@ -40,6 +40,10 @@ New Load.aux  phases=3  bus1=campus  conn=wye  kV=34.5  model=1
 New Generator.bess  phases=3  bus1=campus  conn=wye  kV=34.5  model=1
 ~ kW=0  PF=1  Vminpu=0.90  Vmaxpu=1.10                   ! [run] kW each step
 
+! ---- Shunt capacitor bank on the 34.5 kV bus: fixed during a trace (constant impedance, Q ~ V^2).
+! Python sizes it per fault level so the POI is 1.00 pu at the reference mean load (cases.toml).
+New Capacitor.cbank  phases=3  bus1=campus  conn=wye  kV=34.5  kvar=0.001   ! [run] kvar per fault level
+
 Set VoltageBases=[115 34.5]
 CalcVoltageBases
 Set Mode=Snapshot  ControlMode=Off  MaxIterations=50  Tolerance=1e-9
