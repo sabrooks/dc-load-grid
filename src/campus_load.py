@@ -102,36 +102,51 @@ def pool(workload: str) -> Pool:
     raise KeyError(workload)
 
 
+def _pick(p: Pool, rng: np.random.Generator, window_s: float, stretch: float, lead_s: float = 0.0):
+    """Random (segment, start, stretch), length-weighted over the pool. lead_s reserves history
+    before the start so the same window can be read with a delay."""
+    f = 1 + rng.uniform(-stretch, stretch)
+    room = np.clip(p.lengths_s() - window_s * f - p.dt_s - lead_s, 0, None)
+    i = rng.choice(len(p.segments), p=room / room.sum())
+    return i, lead_s + rng.uniform(0, room[i]), f
+
+
+def _sample(p: Pool, i: int, t0: float, f: float, n: int) -> np.ndarray:
+    seg = p.segments[i]
+    return np.interp(t0 + f * np.arange(n) * p.dt_s, np.arange(len(seg)) * p.dt_s, seg)
+
+
 def draw_window(p: Pool, rng: np.random.Generator, window_s: float, stretch: float) -> tuple[np.ndarray, str]:
     """Random contiguous window, length-weighted over the pool, with a random time stretch."""
-    f = 1 + rng.uniform(-stretch, stretch)
-    span = window_s * f
-    room = np.clip(p.lengths_s() - span - p.dt_s, 0, None)
-    i = rng.choice(len(p.segments), p=room / room.sum())
-    t0 = rng.uniform(0, room[i])
-    seg = p.segments[i]
-    n = round(window_s / p.dt_s)
-    t = t0 + f * np.arange(n) * p.dt_s
-    x = np.interp(t, np.arange(len(seg)) * p.dt_s, seg)
-    return x, f"{p.labels[i]}@{t0:.1f}s×{f:.3f}"
+    i, t0, f = _pick(p, rng, window_s, stretch)
+    return _sample(p, i, t0, f, round(window_s / p.dt_s)), f"{p.labels[i]}@{t0:.1f}s×{f:.3f}"
 
 
-def monte_carlo_campus(workload: str, sync: float, m: int, seed: int) -> CampusLoad:
-    """Each hall: fraction `sync` of its capacity runs one campus-wide, time-aligned job; the rest is
-    split equally among m independently drawn jobs. Random streams are keyed by (seed, slot), so
-    draws are shared across sync levels and m (the m = 4 slots are a subset of the m = 16 slots)."""
+def monte_carlo_campus(workload: str, sync: float, m: int, seed: int, window_s: float | None = None,
+                       lead_s: float = 0.0, sync_offsets_s=None) -> CampusLoad:
+    """Each hall: fraction `sync` of its capacity runs one campus-wide job window; the rest is split
+    equally among m independently drawn jobs. Random streams are keyed by (seed, slot), so draws are
+    shared across sync levels and m (the m = 4 slots are a subset of the m = 16 slots).
+
+    sync_offsets_s staggers the synchronized job: hall h runs it delayed by offsets[h] seconds
+    (each hall finishes that much later). lead_s must cover the largest offset."""
     cfg = config()
     m2, s = cfg["milestone2"], cfg["scaling"]
     p = pool(workload)
-    W, stretch = m2["window_s"], m2["time_stretch"]
-    x_sync, _ = draw_window(p, np.random.default_rng([seed, 0]), W, 0.0)
+    W = window_s or m2["window_s"]
+    stretch = m2["time_stretch"]
+    n = round(W / p.dt_s)
+    offsets = np.zeros(s["halls"]) if sync_offsets_s is None else np.asarray(sync_offsets_s, float)
+    if offsets.max() > lead_s + 1e-9:
+        raise ValueError("lead_s must cover the largest stagger offset")
+    i, t0, f = _pick(p, np.random.default_rng([seed, 0]), W, 0.0, lead_s)
     halls = []
     for h in range(s["halls"]):
-        ind = np.zeros_like(x_sync)
+        x_sync = _sample(p, i, t0 - offsets[h], f, n)
+        ind = np.zeros(n)
         for j in range(m):
             x, _ = draw_window(p, np.random.default_rng([seed, 1, h, j]), W, stretch)
             ind += x / m
         halls.append(s["hall_mw"] * (sync * x_sync + (1 - sync) * ind))
-    t = np.arange(len(x_sync)) * p.dt_s
-    return CampusLoad(f"{workload}|s{round(sync * 100)}|m{m}|seed{seed}", p.dt_s, t, np.vstack(halls),
-                      np.zeros(s["halls"]))
+    t = np.arange(n) * p.dt_s
+    return CampusLoad(f"{workload}|s{round(sync * 100)}|m{m}|seed{seed}", p.dt_s, t, np.vstack(halls), offsets)

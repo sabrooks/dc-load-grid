@@ -53,3 +53,28 @@ time_stretch = 0.02                     # each independent job is time-stretched
 welch_segment_s = 60.0                  # Welch segment length -> 1/60 Hz resolution, 50 % overlap
 spectrum_max_hz = 2.0
 convergence_realizations = 500          # demand-only convergence check (no power flow)
+
+[milestone3]
+workload = "training"
+fault_mva = [500, 2000]
+cases = [[50, 1], [100, 1], [50, 16]]   # [sync %, jobs per hall]; m only matters below 100 % sync
+realizations = 100
+window_s = 600.0                        # training-only, so longer windows show recharge and recovery
+lead_s = 60.0                           # history reserved before each sync window, covers 9 x 5 s stagger
+stagger_step_s = [0.5, 1.0, 2.0, 5.0]   # hall h delayed by h x step; completion delay = 9 x step
+ups_tau_s = [0.5, 1.0, 2.0, 5.0]        # hypothetical UPS input smoothing (first order)
+bess_mw = [5, 10, 20, 40]
+bess_mwh = [0.1, 0.5, 1.0, 5.0, 10.0]   # nameplate
+rte = 0.90
+soc0 = 0.50
+soc_min = 0.10
+soc_max = 0.90
+margin = 0.95                           # controller holds import ramp to 95 % of target (loss headroom)
+recharge_gain = 0.5                     # P_rec = gain x P_rated x (SOC - 0.5), capped at 20 % of rating
+recharge_cap = 0.2
+combo_stagger_step_s = 1.0              # stagger used in stagger + BESS combinations
+combo_ups_tau_s = 1.0                   # UPS smoothing used in UPS + BESS combinations
+pass_share = 0.95                       # a control passes if >= 95 % of realizations have 0 s above target
+c_rate_typical_max = 4.0                # flag (not enforce) BESS above this C-rate as atypical for Li-ion
+fig5 = [500, 100, 1]                    # [fault MVA, sync %, m] for the Figure 5 event
+fig5_bess = [20, 1.0]                   # BESS shown in Figure 5 [MW, MWh]

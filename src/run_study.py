@@ -2,6 +2,7 @@
 
     uv run python src/run_study.py milestone1   # one LoRA job at 1,000 MVA, aligned vs staggered
     uv run python src/run_study.py milestone2   # unmitigated Monte Carlo matrix
+    uv run python src/run_study.py milestone3   # mitigation and sizing (parallel)
 """
 
 import json
@@ -200,4 +201,8 @@ def run_milestone2() -> None:
 
 
 if __name__ == "__main__":
-    {"milestone1": run_milestone1, "milestone2": run_milestone2}[sys.argv[1] if len(sys.argv) > 1 else "milestone1"]()
+    from run_mitigation import run_milestone3
+
+    runs = {"milestone1": run_milestone1, "milestone2": run_milestone2,
+            "milestone3": lambda: run_milestone3(RESULTS, engine_info)}
+    runs[sys.argv[1] if len(sys.argv) > 1 else "milestone1"]()

@@ -10,6 +10,7 @@ Progress:
 - [Load data inventory](docs/data.md) and [what the traces show](docs/load_data.md)
 - [Milestone 1: aligned vs staggered training at 1,000 MVA](docs/milestone1.md)
 - [Milestone 2: unmitigated Monte Carlo baseline (Figures 2–4)](docs/milestone2.md)
+- [Milestone 3: mitigation and sizing (Figures 5–6, decision table)](docs/milestone3.md)
 
 ## Setup (macOS, Apple Silicon or Intel)
 
@@ -19,6 +20,7 @@ uv run pytest      # model and voltage-check tests
 scripts/fetch_data.sh                 # NLR dataset (~1 GB, git-ignored)
 uv run python src/run_study.py milestone1 && uv run python src/build_milestone1.py
 uv run python src/run_study.py milestone2 && uv run python src/build_milestone2.py   # ~4 min
+uv run python src/run_study.py milestone3 && uv run python src/build_milestone3.py   # ~6 min, 8 cores
 ```
 
 OpenDSS runs through [DSS-Python](https://github.com/dss-extensions/DSS-Python), which ships
