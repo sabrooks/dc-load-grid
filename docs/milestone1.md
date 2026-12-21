@@ -36,6 +36,9 @@ time. That is because each hall runs a single job (one independent job per hall)
 
 ![Figure 1. Campus one-line](../figures/fig1_oneline.png)
 
+Milestone 1 ran before the 34.5 kV capacitor was added in milestone 2 (capacitor = 0 here), so the POI
+sits near 0.95 pu at full load.
+
 ## 2. Campus demand: aligned vs staggered
 
 ![Campus IT demand](../figures/milestone1/m1_campus_load.png)

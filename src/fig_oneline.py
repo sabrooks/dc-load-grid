@@ -81,7 +81,18 @@ def boundary(ax, x0, y0, x1, y1, label, label_side="top"):
     text(ax, x0 + 1.2, ly, label, size=7.5, color=GRAY, va="top" if label_side == "top" else "bottom")
 
 
-def draw(out: Path = OUT) -> Path:
+def capacitor(ax, x, y_bus, s=1.6):
+    """Shunt capacitor hanging from a bus: breaker, plates, grounded."""
+    line(ax, [x, x], [y_bus, 24.4])
+    breaker(ax, x, 27.0)
+    line(ax, [x - s, x + s], [24.4, 24.4], lw=LW + 0.4)
+    line(ax, [x - s, x + s], [23.5, 23.5], lw=LW + 0.4)
+    line(ax, [x, x], [23.5, 21.6])
+    for dy, half in ((0, 1.2), (-0.55, 0.75), (-1.1, 0.3)):
+        line(ax, [x - half, x + half], [21.6 + dy, 21.6 + dy], lw=1.2)
+
+
+def draw(out: Path = OUT, cap_label: str = "35–53 MVAr") -> Path:
     fig, ax = plt.subplots(figsize=(11, 8.2), dpi=200)
     fig.patch.set_facecolor(SURFACE)
     ax.set_xlim(0, 110)
@@ -154,13 +165,17 @@ def draw(out: Path = OUT) -> Path:
          color=GRAY, va="bottom")
 
     # Feeder 2: facility overhead
-    xa = 57.5
+    xa = 56
     line(ax, [xa, xa], [30, 18])
     breaker(ax, xa, 27.0)
     load_arrow(ax, xa, 18)
     text(ax, xa, 14.4, "Facility overhead\n20 MW · 0.98 PF lag", size=8, ha="center", va="top")
-    text(ax, xa, 9.6, "cooling, auxiliaries,\nconversion losses · fixed", size=7.5, color=GRAY,
+    text(ax, xa, 9.6, "cooling, aux,\nconv. losses", size=7.5, color=GRAY,
          ha="center", va="top")
+
+    # Fixed shunt capacitor, sized per fault level (POI = 1.0 pu at mean load)
+    capacitor(ax, 63, 30)
+    text(ax, 63, 19.6, f"fixed cap\n{cap_label}", size=7, color=GRAY, ha="center", va="top")
 
     # Feeder 3: BESS
     xs = 74
