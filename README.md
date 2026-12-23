@@ -43,3 +43,11 @@ string (`DSS.Version`) with each result set.
 | `data/raw/` | Kestrel downloads (git-ignored) |
 | `results/` | Parquet outputs (git-ignored, regenerable) |
 | `figures/` | Committed PNGs referenced by the report |
+
+## License
+
+Code and documentation: [MIT](LICENSE). The NLR dataset is not redistributed here. It is downloaded by
+`scripts/fetch_data.sh` under its own terms ([data.nlr.gov/submissions/312](https://data.nlr.gov/submissions/312)).
+
+All results are study estimates built on stated assumptions. See the status note at the top of
+[docs/simple_study.md](docs/simple_study.md) before using any number for design or compliance.

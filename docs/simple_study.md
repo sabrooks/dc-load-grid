@@ -1,5 +1,19 @@
 # Simplified study: campus flicker and capacity with a BESS
 
+> **Study status: screening estimate, not a compliance assessment.**
+> - **All inputs are study assumptions:** campus ratings (100 MW IT, 150 MVA transformer),
+>   fault levels, the 5 MW/s ramp target, the flicker planning levels (Pst 0.8,
+>   Plt 0.6) and the battery choice. None comes from a utility requirement or a vendor
+>   quotation.
+> - **The flicker calibration values have not yet been checked against the standards.** The
+>   rectangular Pst = 1 curve used to calibrate the flickermeter, and the analytical-method formula used
+>   for the upper bound, are as recalled from IEC 61000-4-15 and IEC 61000-3-3. Confirm them before
+>   relying on any flicker margin.
+> - **Planning levels are system-wide;** a single customer's emission limit set by the utility will be
+>   lower.
+> - **Quasi-static model:** no frequency, converter-interaction or harmonic results. Battery response
+>   time and cycling limits need vendor data.
+
 **The short version.** Llama 2 training draws power as a square wave. Every node in a job steps
 between about 78 % and 100 % of its rating every ~10 s. Scaled to a 100 MW campus with
 every hall in step, that is a **~21 MW swing every ~5 s** and a **~82 MW step**

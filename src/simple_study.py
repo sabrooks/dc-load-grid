@@ -343,6 +343,20 @@ def write_note(c, ramps, sizing, designs, res, figs, campus_mw, tau, target):
 
     text = f"""# Simplified study: campus flicker and capacity with a BESS
 
+> **Study status: screening estimate, not a compliance assessment.**
+> - **All inputs are study assumptions:** campus ratings ({campus_mw:.0f} MW IT, {simple["tx_mva"]:.0f} MVA transformer),
+>   fault levels, the {target:g} MW/s ramp target, the flicker planning levels (Pst {simple["pst_planning"]},
+>   Plt {simple["plt_planning"]}) and the battery choice. None comes from a utility requirement or a vendor
+>   quotation.
+> - **The flicker calibration values have not yet been checked against the standards.** The
+>   rectangular Pst = 1 curve used to calibrate the flickermeter, and the analytical-method formula used
+>   for the upper bound, are as recalled from IEC 61000-4-15 and IEC 61000-3-3. Confirm them before
+>   relying on any flicker margin.
+> - **Planning levels are system-wide;** a single customer's emission limit set by the utility will be
+>   lower.
+> - **Quasi-static model:** no frequency, converter-interaction or harmonic results. Battery response
+>   time and cycling limits need vendor data.
+
 **The short version.** Llama 2 training draws power as a square wave. Every node in a job steps
 between about 78 % and 100 % of its rating every ~{per[0]:.0f} s. Scaled to a {campus_mw:.0f} MW campus with
 every hall in step, that is a **~{sw[0] * campus_mw / 100:.0f} MW swing every ~{per[0] / 2:.0f} s** and a **~{step[0] * campus_mw / 100:.0f} MW step**
