@@ -84,3 +84,42 @@ def bess_ramp_limiter(load_mw: np.ndarray, dt_s: float, ramp_mw_s: float, p_rate
         g = load_mw[k] - p
         p_out[k], e_out[k] = p, e
     return Buffer(p_out, e_out, plim, elim)
+
+
+def bess_smoother(load_mw: np.ndarray, dt_s: float, tau_s: float, p_rated_mw: float = np.inf,
+                  e_nameplate_mwh: float = np.inf, rte: float = 0.90, soc0: float = 0.5,
+                  soc_min: float = 0.10, soc_max: float = 0.90, recharge_gain: float = 0.5,
+                  recharge_cap: float = 0.05) -> Buffer:
+    """Import set-point g follows a first-order low-pass of campus load (time constant tau_s); the
+    BESS supplies load - g. One setting serves both targets: a step dP gives a peak import ramp of
+    dP/tau, and a square-wave cycle of period T keeps tanh(T / 4 tau) of its peak-to-peak swing.
+    A small SOC-restoring term (capped at recharge_cap x rating) replaces round-trip losses.
+    Infinite ratings give the ideal requirement."""
+    n = len(load_mw)
+    ideal = not np.isfinite(e_nameplate_mwh)
+    eta = np.sqrt(rte)
+    e_min = soc_min * e_nameplate_mwh if not ideal else -np.inf
+    e_max = soc_max * e_nameplate_mwh if not ideal else np.inf
+    e = soc0 * e_nameplate_mwh if not ideal else 0.0
+    rec = p_rated_mw if np.isfinite(p_rated_mw) else 0.0
+    a = dt_s / (tau_s + dt_s)
+    g = load_mw[0]
+    p_out, e_out = np.empty(n), np.empty(n)
+    plim, elim = np.zeros(n, bool), np.zeros(n, bool)
+    for k in range(n):
+        soc = e / e_nameplate_mwh if not ideal else soc0
+        p_rec = np.clip(recharge_gain * rec * (soc - soc0), -recharge_cap * rec, recharge_cap * rec)
+        g_try = g + a * (load_mw[k] - p_rec - g) if k else load_mw[0]
+        p = load_mw[k] - g_try
+        if abs(p) > p_rated_mw:
+            p, plim[k] = np.sign(p) * p_rated_mw, True
+        p_dis_max = (e - e_min) * eta * 3600 / dt_s
+        p_ch_max = (e_max - e) / eta * 3600 / dt_s
+        if p > p_dis_max:
+            p, elim[k] = p_dis_max, True
+        elif -p > p_ch_max:
+            p, elim[k] = -p_ch_max, True
+        e -= (p / eta if p > 0 else p * eta) * dt_s / 3600
+        g = load_mw[k] - p
+        p_out[k], e_out[k] = p, e
+    return Buffer(p_out, e_out, plim, elim)

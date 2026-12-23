@@ -4,7 +4,9 @@ Quasi-static study of how a 100 MW IT campus with synchronized GPU workloads aff
 115 kV point of interconnection (POI), and whether job staggering, UPS input smoothing or
 a BESS meets an import ramp target. Project brief: [docs/brief.md](docs/brief.md).
 
-**Read the report: [report.md](report.md)** (six figures, decision and comparison tables, reproducibility appendix).
+**Short version: [docs/simple_study.md](docs/simple_study.md)** (one workload, three scenarios, BESS check for flicker and capacity).
+
+**Full report: [report.md](report.md)** (six figures, decision and comparison tables, reproducibility appendix).
 Static figures are in `figures/`.
 
 Progress:
@@ -23,6 +25,7 @@ uv run python src/run_study.py milestone1 && uv run python src/build_milestone1.
 uv run python src/run_study.py milestone2 && uv run python src/build_milestone2.py   # ~4 min
 uv run python src/run_study.py milestone3 && uv run python src/build_milestone3.py   # ~6 min, 8 cores
 uv run python src/build_report.py                                                 # report.md from report.template.md
+uv run python src/simple_study.py                                                 # docs/simple_study.md (~10 s)
 ```
 
 OpenDSS runs through [DSS-Python](https://github.com/dss-extensions/DSS-Python), which ships

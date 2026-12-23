@@ -78,3 +78,22 @@ pass_share = 0.95                       # a control passes if >= 95 % of realiza
 c_rate_typical_max = 4.0                # flag (not enforce) BESS above this C-rate as atypical for Li-ion
 fig5 = [500, 100, 1]                    # [fault MVA, sync %, m] for the Figure 5 event
 fig5_bess = [20, 1.0]                   # BESS shown in Figure 5 [MW, MWh]
+
+[simple]
+# Simplified study: one Llama 2 LoRA job scaled to the campus, three scenarios, BESS sized by formula
+# and checked in OpenDSS for capacity and flicker. All values are study assumptions.
+workload = "llama2_70b_lora"
+job = "10742842"                    # 16-node job with loading, training cycle and job end (34.6 min)
+fault_mva = [500, 1000, 2000]
+stagger_step_s = 2.0                # planned stagger: hall h starts h x 2 s later
+random_seed = 1                     # "normal running": random start offset per hall
+tau_s = 15.0                        # BESS smoothing time constant, >= step MW / ramp target
+sizing_margin = 1.10                # converter MW = 1.10 x ideal peak
+bess_unit = "Tesla Megapack 2 XL, 2-hour configuration (datasheet rev 1.5.1)"
+bess_unit_mw = 1.927
+bess_unit_mwh = 3.854
+bess_rte = 0.90                     # round trip, AC; assumption (datasheet does not state one value)
+pst_planning = 0.8                  # IEEE 1453 / IEC 61000-3-7 HV-EHV planning level (screening)
+plt_planning = 0.6
+v_band_pu = [0.95, 1.05]            # POI steady-state band (assumption)
+tx_mva = 150.0

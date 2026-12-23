@@ -75,3 +75,28 @@ def test_ideal_energy_is_single_excursion_and_fits_real_controller():
     assert e_name == pytest.approx(expect, rel=0.05)
     real = bess_ramp_limiter(load, DT, 5.0, p_rated_mw=40, e_nameplate_mwh=1.05 * e_name)
     assert not real.energy_limited.any()
+
+
+def test_smoother_step_ramp_and_cycle_attenuation():
+    from controls import bess_smoother
+    tau = 15.0
+    step = np.concatenate([np.full(300, 40.0), np.full(1500, 100.0)])
+    b = bess_smoother(step, DT, tau)
+    imp = step - b.p_mw
+    assert ramp_1s(imp).max() == pytest.approx(60 / tau, rel=0.1)      # peak ramp ~ dP / tau
+    assert b.p_max_mw == pytest.approx(60, rel=0.02)                   # BESS covers the step
+    t = np.arange(0, 600, DT)
+    cyc = 90 + 11 * np.sign(np.sin(2 * np.pi * t / 10.3))
+    imp = cyc - bess_smoother(cyc, DT, tau).p_mw
+    steady = slice(len(t) // 2, None)
+    gain = np.ptp(imp[steady]) / np.ptp(cyc[steady])
+    assert gain == pytest.approx(np.tanh(10.3 / (4 * tau)), rel=0.1)   # square wave p-p gain: tanh(T / 4 tau)
+
+
+def test_smoother_respects_ratings_and_restores_soc():
+    from controls import bess_smoother
+    load = np.concatenate([np.full(300, 40.0), np.full(3000, 100.0), np.full(3000, 40.0)])
+    b = bess_smoother(load, DT, 15.0, p_rated_mw=40, e_nameplate_mwh=2)
+    assert np.abs(b.p_mw).max() <= 40 + 1e-9
+    soc = b.e_mwh / 2
+    assert soc.min() >= 0.1 - 1e-9 and abs(soc[-1] - 0.5) < 0.02
