@@ -24,7 +24,7 @@ the step's ramp to step ÷ τ and keeps only tanh(T/4τ) ≈ 0.17 of the cycle s
 and battery state of charge.
 
 All ratings, the 5 MW/s ramp target and the planning levels are **study assumptions**.
-Reproduce with `uv run python src/simple_study.py`. The full Monte Carlo study is in [report.md](../report.md).
+Reproduce with `uv run python src/simple_study.py`. The full Monte Carlo study is the [repository front page](../README.md).
 
 ## 1. Design ramps from the Llama 2 training data
 

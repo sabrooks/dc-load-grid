@@ -2,6 +2,12 @@
 
 **100 MW IT campus · 115 kV utility interconnection · quasi-static study**
 
+<img src="figures/One-page%20summary%402x.png" alt="One-page summary: a 1 s stagger plus a 40 MW battery holds a fully synchronized AI campus to 5 MW/s" width="816">
+
+**Two ways in:**
+- **Short version:** [one workload, three scenarios, battery check for flicker and capacity](docs/simple_study.md).
+- **Full study:** this page, with six figures, the decision and comparison tables, and a reproducibility appendix.
+
 How much does a utility see when thousands of GPUs change power together? This study uses measured
 GPU workload traces to estimate the one-second voltage change at the point of interconnection (POI).
 It then tests whether staggering jobs, smoothing UPS input power or dispatching a battery keeps
@@ -309,7 +315,8 @@ uv run python src/run_study.py milestone1
 uv run python src/run_study.py milestone2 # ~4 min
 uv run python src/run_study.py milestone3 # ~6 min on 8 cores
 uv run python src/build_milestone1.py && uv run python src/build_milestone2.py && uv run python src/build_milestone3.py
-uv run python src/build_report.py         # writes report.md from report.template.md
+uv run python src/build_report.py         # writes README.md (this page) from report.template.md
+uv run python src/simple_study.py         # docs/simple_study.md, ~10 s
 ```
 
 | Item | Value |
@@ -330,3 +337,24 @@ uv run python src/build_report.py         # writes report.md from report.templat
   DOI [10.7799/3025227](https://doi.org/10.7799/3025227).
 - DSS-Extensions, [DSS-Python](https://github.com/dss-extensions/DSS-Python) (DSS C-API engine based on EPRI OpenDSS).
 - EPRI, [OpenDSS](https://www.epri.com/pages/sa/opendss).
+
+### G. Repository guide
+
+OpenDSS runs through [DSS-Python](https://github.com/dss-extensions/DSS-Python), which ships the DSS
+C-API engine as a native wheel. It runs on macOS (Apple Silicon or Intel) with no Windows, COM or Wine.
+
+| Path | Purpose |
+|---|---|
+| `cases.toml` | Ratings, trace IDs, seeds, controller settings and thresholds for every study |
+| `model/campus.dss` | Source, transformer, loads, capacitor, BESS connection and voltage bases |
+| `src/run_study.py`, `src/run_mitigation.py` | Build campus traces, run cases, write Parquet to `results/` |
+| `src/simple_study.py` | Simplified study: one job, three scenarios, BESS and flicker check |
+| `src/build_*.py` | Render figures and notes from saved results; `build_report.py` writes this page |
+| `report.template.md` | Narrative and placeholders for this page; edit this, not `README.md` |
+| `docs/` | [Project brief](docs/brief.md), [data inventory](docs/data.md), [trace diagnostics](docs/load_data.md), [milestone 1](docs/milestone1.md), [2](docs/milestone2.md), [3](docs/milestone3.md), [simplified study](docs/simple_study.md) |
+| `figures/` | Committed PNGs referenced by this page and the notes |
+| `data/raw/`, `results/` | Dataset download and intermediate results (git-ignored, regenerable) |
+
+**License.** Code and documentation are [MIT](LICENSE). The NLR dataset is not redistributed here.
+`scripts/fetch_data.sh` downloads it under its own terms
+([data.nlr.gov/submissions/312](https://data.nlr.gov/submissions/312)).

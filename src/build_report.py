@@ -1,4 +1,4 @@
-"""Populate report.template.md from saved results and write report.md.
+"""Populate report.template.md from saved results and write README.md (the repository front page).
     uv run python src/build_report.py
 
 Every {{placeholder}} in the template must be filled; the build fails if any is left.
@@ -21,7 +21,7 @@ from fig_oneline import draw as draw_oneline
 from run_study import RESULTS
 
 TEMPLATE = T.REPO / "report.template.md"
-REPORT = T.REPO / "report.md"
+REPORT = T.REPO / "README.md"
 
 
 def fmt(x, n=2):
